@@ -1,33 +1,33 @@
 # Couple Alarm Server
 
-Spring Boot 백엔드 서버 for Couple Alarm 앱.
+Spring Boot backend server for the Couple Alarm app.
 
 ## Local Development
 
 ```bash
-# MySQL 시작
+# Start MySQL
 docker-compose up -d mysql
 
-# 서버 실행
+# Run server
 ./gradlew bootRun
 ```
 
 ## Production Deployment (AWS)
 
 ### Prerequisites
-- AWS 계정, 도메인, Docker 설치된 EC2
+- AWS account, domain, and an EC2 instance with Docker installed
 
-### AWS 리소스 생성 순서
+### AWS Resource Provisioning Order
 
-#### 1. IAM 사용자
-- Console > IAM > Users > Add users: `couple-alarm-deployer`
-- Policies: `AmazonS3FullAccess`
-- Access Key / Secret Key 저장
+#### 1. IAM User
+- Console > IAM > Users > Add user: `couple-alarm-deployer`
+- Policy: `AmazonS3FullAccess`
+- Save Access Key / Secret Key
 
-#### 2. S3 버킷
+#### 2. S3 Bucket
 - Bucket: `couple-alarm-prod`, Region: `ap-northeast-2`
 - Block all public access: ON
-- CORS 설정:
+- CORS example:
 ```json
 [{"AllowedHeaders":["*"],"AllowedMethods":["GET","PUT"],"AllowedOrigins":["*"],"ExposeHeaders":["ETag"],"MaxAgeSeconds":3600}]
 ```
@@ -35,14 +35,14 @@ docker-compose up -d mysql
 #### 3. RDS MySQL
 - Engine: MySQL 8.0, Instance: `db.t3.micro`
 - DB name: `couple_alarm`, Public access: No
-- Security Group: EC2 SG에서만 3306 허용
+- Security Group: allow `3306` only from EC2 security group
 
 #### 4. EC2
 - AMI: Amazon Linux 2023, Type: `t3.small`
 - Security Group: SSH(22), HTTP(80), HTTPS(443)
 
 ```bash
-# EC2 초기 설정
+# Initial EC2 setup
 sudo dnf update -y && sudo dnf install -y docker git
 sudo systemctl start docker && sudo systemctl enable docker
 sudo usermod -aG docker ec2-user
@@ -53,14 +53,14 @@ sudo chmod +x /usr/local/bin/docker-compose
 ```
 
 #### 5. Route53
-- Hosted zone 생성 > A 레코드 -> EC2 Elastic IP
+- Create hosted zone > A record -> EC2 Elastic IP
 
 #### 6. SSL (Let's Encrypt)
 ```bash
-# nginx.conf에서 도메인 교체
+# Replace domain in nginx.conf
 sed -i "s/\${DOMAIN_NAME}/your-domain.com/g" nginx/nginx.conf
 
-# 인증서 발급 (standalone)
+# Issue certificate (standalone)
 sudo docker run --rm -p 80:80 -v $(pwd)/certbot-etc:/etc/letsencrypt \
   certbot/certbot certonly --standalone -d your-domain.com \
   --email your@email.com --agree-tos --no-eff-email
@@ -68,24 +68,24 @@ sudo docker run --rm -p 80:80 -v $(pwd)/certbot-etc:/etc/letsencrypt \
 
 #### 7. Firebase
 - Firebase Console > Project Settings > Service Accounts > Generate private key
-- `firebase/firebase-service-account.json`으로 저장
+- Save as `firebase/firebase-service-account.json`
 
 #### 8. JWT Secret
 ```bash
-openssl rand -base64 32  # .env의 JWT_SECRET에 설정
+openssl rand -base64 32  # set this value to JWT_SECRET in .env
 ```
 
 ### Deploy
 
 ```bash
 git clone <repo-url> ~/couple-alarm-server && cd ~/couple-alarm-server
-cp .env.example .env && vi .env  # 실제 값 설정
+cp .env.example .env && vi .env  # set real values
 # scp firebase-service-account.json to firebase/
 docker-compose -f docker-compose.prod.yml up -d --build
 curl https://your-domain.com/actuator/health
 ```
 
-### Flutter 앱 연결
+### Connect Flutter App
 
 ```bash
 flutter run --dart-define=API_BASE_URL=https://your-domain.com
@@ -95,11 +95,19 @@ flutter build apk --dart-define=API_BASE_URL=https://your-domain.com
 ### Useful Commands
 
 ```bash
-docker-compose -f docker-compose.prod.yml ps          # 상태 확인
-docker-compose -f docker-compose.prod.yml logs -f app  # 로그
-docker-compose -f docker-compose.prod.yml restart app  # 재시작
-docker-compose -f docker-compose.prod.yml up -d --build # 재빌드
+docker-compose -f docker-compose.prod.yml ps            # check status
+docker-compose -f docker-compose.prod.yml logs -f app  # app logs
+docker-compose -f docker-compose.prod.yml restart app   # restart app
+docker-compose -f docker-compose.prod.yml up -d --build # rebuild and run
 ```
+
+## DB Migration (Flyway)
+
+- Flyway is enabled for the `prod` profile.
+- Existing production DB is baselined with `version=1` on first startup.
+- `V2__drop_unique_constraints_on_couples_users.sql` fixes the couple reconnect unique-index issue.
+- Add future schema changes as `V3__*.sql`, `V4__*.sql`, and so on.
+- Template: `src/main/resources/db/migration/V3__bugfix_template.sql.example`
 
 ## Environment Variables
 

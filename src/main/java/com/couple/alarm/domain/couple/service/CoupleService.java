@@ -38,7 +38,7 @@ public class CoupleService {
         Couple disconnected = couple.disconnect();
         coupleRepository.save(disconnected);
 
-        // 양쪽 유저의 PENDING 상태 커플 요청을 모두 CANCELLED로 변경
+        // Cancel all PENDING couple requests for both users.
         coupleRequestRepository.cancelAllPending(couple.getUser1().getId());
         coupleRequestRepository.cancelAllPending(couple.getUser2().getId());
     }

@@ -7,6 +7,9 @@ spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
 
+  flyway:
+    enabled: false
+
 jwt:
   secret: ${JWT_SECRET:Y291cGxlLWFsYXJtLWp3dC1zZWNyZXQta2V5LXRoYXQtaXMtYXQtbGVhc3QtMjU2LWJpdHMtbG9uZw==}
   access-token-expiry: 1800000

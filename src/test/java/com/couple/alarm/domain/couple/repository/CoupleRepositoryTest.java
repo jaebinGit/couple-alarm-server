@@ -14,6 +14,7 @@ import org.springframework.test.context.ActiveProfiles;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 @DataJpaTest
 @ActiveProfiles("test")
@@ -27,11 +28,13 @@ class CoupleRepositoryTest {
 
     private User user1;
     private User user2;
+    private User user3;
 
     @BeforeEach
     void setUp() {
         user1 = userRepository.save(User.create("user1@test.com", "pw", "유저1", Gender.MALE));
         user2 = userRepository.save(User.create("user2@test.com", "pw", "유저2", Gender.FEMALE));
+        user3 = userRepository.save(User.create("user3@test.com", "pw", "유저3", Gender.FEMALE));
     }
 
     @Test
@@ -80,12 +83,12 @@ class CoupleRepositoryTest {
         Couple couple = coupleRepository.save(Couple.create(user1, user2));
         coupleRepository.save(couple.disconnect());
 
-        // user1, user2 순서
+        // user1, user2 order
         Optional<Couple> found1 = coupleRepository.findDisconnectedByUserIds(
                 user1.getId(), user2.getId());
         assertThat(found1).isPresent();
 
-        // 반대 순서로도 찾을 수 있다
+        // Reverse order should also match
         Optional<Couple> found2 = coupleRepository.findDisconnectedByUserIds(
                 user2.getId(), user1.getId());
         assertThat(found2).isPresent();
@@ -109,5 +112,33 @@ class CoupleRepositoryTest {
                 user1.getId(), user2.getId());
 
         assertThat(found).isEmpty();
+    }
+
+    @Test
+    @DisplayName("같은 유저 쌍의 DISCONNECTED 이력이 있어도 새 ACTIVE 커플 생성이 가능하다")
+    void shouldAllowCreatingNewActiveCoupleWhenDisconnectedHistoryExists() {
+        Couple disconnected = coupleRepository.save(Couple.create(user1, user2).disconnect());
+
+        assertThatCode(() -> coupleRepository.save(Couple.create(user1, user2)))
+                .doesNotThrowAnyException();
+
+        assertThat(coupleRepository.findDisconnectedByUserIds(user1.getId(), user2.getId()))
+                .isPresent()
+                .get()
+                .extracting(Couple::getId)
+                .isEqualTo(disconnected.getId());
+        assertThat(coupleRepository.findActiveByUserId(user1.getId())).isPresent();
+    }
+
+    @Test
+    @DisplayName("After disconnecting from A, user can create a new ACTIVE couple with B")
+    void shouldAllowCreatingNewActiveCoupleWithDifferentPartnerAfterDisconnect() {
+        coupleRepository.save(Couple.create(user1, user2).disconnect());
+
+        assertThatCode(() -> coupleRepository.save(Couple.create(user1, user3)))
+                .doesNotThrowAnyException();
+
+        assertThat(coupleRepository.findActiveByUserId(user1.getId())).isPresent();
+        assertThat(coupleRepository.findActiveByUserId(user3.getId())).isPresent();
     }
 }

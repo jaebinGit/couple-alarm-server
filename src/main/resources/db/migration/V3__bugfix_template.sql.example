@@ -1,0 +1,5 @@
+-- Copy this file to the next versioned migration file (for example: V2__fix_couple_request_status.sql).
+-- Keep migration SQL idempotent where possible.
+-- Example:
+-- ALTER TABLE couple_requests
+--   ADD COLUMN request_message VARCHAR(255) NULL;

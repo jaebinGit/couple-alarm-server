@@ -73,7 +73,7 @@ public class CoupleRequestService {
         Long senderId = coupleRequest.getSender().getId();
         Long receiverId = coupleRequest.getReceiver().getId();
 
-        // 기존 DISCONNECTED 커플이 있으면 재활성화, 없으면 새로 생성
+        // Reactivate existing DISCONNECTED couple if found; otherwise create a new couple.
         Optional<Couple> existingCouple = coupleRepository.findDisconnectedByUserIds(senderId, receiverId);
         if (existingCouple.isPresent()) {
             coupleRepository.save(existingCouple.get().reactivate());
