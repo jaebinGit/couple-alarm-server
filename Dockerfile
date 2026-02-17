@@ -18,4 +18,4 @@ RUN mkdir -p /app/logs /app/firebase && chown -R appuser:appgroup /app
 USER appuser
 
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-Duser.timezone=Asia/Seoul", "-jar", "app.jar"]
