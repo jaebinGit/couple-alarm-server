@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -52,7 +53,7 @@ public class CoupleRequestService {
     }
 
     public List<CoupleRequestResponse> getSentRequests(Long userId) {
-        return coupleRequestRepository.findBySenderId(userId)
+        return coupleRequestRepository.findBySenderIdAndStatus(userId, RequestStatus.PENDING)
                 .stream()
                 .map(CoupleRequestResponse::from)
                 .toList();
@@ -69,8 +70,17 @@ public class CoupleRequestService {
         CoupleRequest accepted = coupleRequest.withStatus(RequestStatus.ACCEPTED);
         coupleRequestRepository.save(accepted);
 
-        Couple couple = Couple.create(coupleRequest.getSender(), coupleRequest.getReceiver());
-        coupleRepository.save(couple);
+        Long senderId = coupleRequest.getSender().getId();
+        Long receiverId = coupleRequest.getReceiver().getId();
+
+        // 기존 DISCONNECTED 커플이 있으면 재활성화, 없으면 새로 생성
+        Optional<Couple> existingCouple = coupleRepository.findDisconnectedByUserIds(senderId, receiverId);
+        if (existingCouple.isPresent()) {
+            coupleRepository.save(existingCouple.get().reactivate());
+        } else {
+            Couple couple = Couple.create(coupleRequest.getSender(), coupleRequest.getReceiver());
+            coupleRepository.save(couple);
+        }
 
         coupleRequestRepository.cancelAllPendingExcept(coupleRequest.getSender().getId(), requestId);
         coupleRequestRepository.cancelAllPendingExcept(coupleRequest.getReceiver().getId(), requestId);

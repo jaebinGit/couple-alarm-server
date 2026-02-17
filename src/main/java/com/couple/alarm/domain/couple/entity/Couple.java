@@ -73,6 +73,16 @@ public class Couple extends BaseTimeEntity {
         return updated;
     }
 
+    public Couple reactivate() {
+        Couple updated = new Couple();
+        updated.id = this.id;
+        updated.user1 = this.user1;
+        updated.user2 = this.user2;
+        updated.anniversaryDate = LocalDate.now();
+        updated.status = CoupleStatus.ACTIVE;
+        return updated;
+    }
+
     public enum CoupleStatus {
         ACTIVE,
         DISCONNECTED

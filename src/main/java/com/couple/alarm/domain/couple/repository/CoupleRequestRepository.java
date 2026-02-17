@@ -12,7 +12,7 @@ public interface CoupleRequestRepository extends JpaRepository<CoupleRequest, Lo
 
     List<CoupleRequest> findByReceiverIdAndStatus(Long receiverId, CoupleRequest.RequestStatus status);
 
-    List<CoupleRequest> findBySenderId(Long senderId);
+    List<CoupleRequest> findBySenderIdAndStatus(Long senderId, CoupleRequest.RequestStatus status);
 
     boolean existsBySenderIdAndReceiverIdAndStatus(Long senderId, Long receiverId,
                                                     CoupleRequest.RequestStatus status);
@@ -22,4 +22,10 @@ public interface CoupleRequestRepository extends JpaRepository<CoupleRequest, Lo
             "WHERE (cr.sender.id = :userId OR cr.receiver.id = :userId) " +
             "AND cr.status = 'PENDING' AND cr.id <> :excludeId")
     void cancelAllPendingExcept(@Param("userId") Long userId, @Param("excludeId") Long excludeId);
+
+    @Modifying
+    @Query("UPDATE CoupleRequest cr SET cr.status = 'CANCELLED' " +
+            "WHERE (cr.sender.id = :userId OR cr.receiver.id = :userId) " +
+            "AND cr.status = 'PENDING'")
+    void cancelAllPending(@Param("userId") Long userId);
 }
